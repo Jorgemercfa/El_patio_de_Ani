@@ -15,6 +15,12 @@ const reviewsState = ref([]);
 const hasLoadedState = ref(false);
 const loadingState = ref(false);
 
+function ensureFirebaseConfigured() {
+  if (!isFirebaseConfigured || !db) {
+    throw new Error('Firebase no está configurado; no se puede completar la operación de reseñas.');
+  }
+}
+
 function normalizeReview(data, docId = '') {
   let dateValue = data?.createdAt;
   if (dateValue && typeof dateValue.toDate === 'function') {
@@ -32,13 +38,7 @@ function normalizeReview(data, docId = '') {
 }
 
 export async function fetchGlobalReviews(force = false) {
-  if (!isFirebaseConfigured || !db) {
-    if (!hasLoadedState.value) {
-      reviewsState.value = [];
-      hasLoadedState.value = true;
-    }
-    return reviewsState.value;
-  }
+  ensureFirebaseConfigured();
 
   if (loadingState.value) return reviewsState.value;
   if (hasLoadedState.value && !force) return reviewsState.value;
@@ -61,8 +61,7 @@ export async function fetchGlobalReviews(force = false) {
     return reviewsState.value;
   } catch (error) {
     console.error('[Reviews] Error al traer reseñas desde Firestore:', error);
-    reviewsState.value = [];
-    return reviewsState.value;
+    throw error;
   } finally {
     loadingState.value = false;
   }
@@ -78,18 +77,14 @@ export function getGlobalReviews() {
 }
 
 export async function addGlobalReview({ stars, text, author }) {
+  ensureFirebaseConfigured();
+
   const payload = {
     stars: Number(stars ?? 5),
     text: String(text || '').trim(),
     author: String(author || 'Cliente verificado').trim(),
     createdAt: serverTimestamp(),
   };
-
-  if (!isFirebaseConfigured || !db) {
-    const newReview = normalizeReview({ ...payload, createdAt: new Date() });
-    reviewsState.value = [newReview, ...reviewsState.value];
-    return newReview;
-  }
 
   const docRef = await addDoc(collection(db, REVIEWS_COLLECTION), payload);
   const newReview = normalizeReview({ ...payload, createdAt: new Date() }, docRef.id);
@@ -100,9 +95,8 @@ export async function addGlobalReview({ stars, text, author }) {
 export async function deleteGlobalReview(docId) {
   if (!docId) throw new Error('Se requiere el ID del documento para eliminar.');
 
-  if (isFirebaseConfigured && db) {
-    await deleteDoc(doc(db, REVIEWS_COLLECTION, docId));
-  }
+  ensureFirebaseConfigured();
+  await deleteDoc(doc(db, REVIEWS_COLLECTION, docId));
 
   reviewsState.value = reviewsState.value.filter((r) => r._docId !== docId);
 }
