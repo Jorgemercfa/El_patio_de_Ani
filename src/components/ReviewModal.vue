@@ -113,6 +113,7 @@ async function handleSubmit() {
 .modal {
   width: min(520px, calc(100% - 32px));
   max-height: 90dvh;
+  margin: auto;
   padding: 0;
   border: none;
   border-radius: 24px;
@@ -156,9 +157,8 @@ input:focus, textarea:focus { outline: none; border-color: #E91E81; }
 }
 .btn-submit:disabled { opacity: 0.6; cursor: not-allowed; }
 
-/* Móvil: el pop-up sube desde abajo */
 @media (max-width: 600px) {
-  .modal { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 24px 24px 0 0; }
+  .modal { width: min(520px, calc(100% - 32px)); max-width: 100%; border-radius: 24px; }
   .modal-body { padding: 20px 16px; }
 }
 </style>
